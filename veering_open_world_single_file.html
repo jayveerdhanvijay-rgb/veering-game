@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>VEERING — Open World Prototype</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8db9dc;font-family:system-ui,Arial;color:#fff;touch-action:none}
+canvas{display:block}#brand{position:fixed;left:12px;top:10px;z-index:5;font-weight:950;letter-spacing:3px;font-size:22px;text-shadow:0 2px 8px #000}
+#sub{font-size:10px;letter-spacing:1px;font-weight:600;opacity:.9}#mission{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:5;background:#101820b8;border:1px solid #ffffff55;border-radius:12px;padding:8px 12px;text-align:center;font-size:12px;min-width:170px}
+#mapbox{position:fixed;right:12px;top:12px;width:116px;height:116px;border-radius:50%;overflow:hidden;border:3px solid #ffffffcc;background:#183d34;z-index:5;box-shadow:0 2px 12px #0008}
+#map{width:100%;height:100%}#help{position:fixed;left:12px;top:67px;z-index:5;font-size:10px;text-shadow:0 1px 4px #000;background:#10182088;padding:5px 8px;border-radius:8px}
+#joy{position:fixed;left:20px;bottom:22px;width:122px;height:122px;border:2px solid #ffffff99;border-radius:50%;background:#10182055;z-index:8}
+#stick{position:absolute;width:48px;height:48px;left:35px;top:35px;border-radius:50%;background:#ffffffa8;border:2px solid white}
+#look{position:fixed;right:18px;bottom:24px;width:112px;height:112px;border:2px solid #ffffff99;border-radius:50%;background:#10182055;z-index:8;display:grid;place-items:center;text-align:center;font-size:11px;font-weight:700}
+.action{position:fixed;z-index:9;border:1px solid #ffffffaa;background:#17212ddd;color:white;border-radius:14px;font-weight:800}
+#axe{right:38px;bottom:150px;width:76px;height:52px;font-size:13px}#jump{right:132px;bottom:42px;width:58px;height:48px}
+#tip{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;font-size:10px;color:#fff;text-shadow:0 1px 4px #000;white-space:nowrap}
+#start{position:fixed;inset:0;z-index:20;background:linear-gradient(#071522aa,#071522dd);display:grid;place-items:center;text-align:center;padding:24px}
+#panel{max-width:360px;background:#101b28eF;border:1px solid #ffffff55;border-radius:20px;padding:22px;box-shadow:0 15px 50px #0008}
+#panel h1{font-size:35px;letter-spacing:4px;margin:0 0 5px}#panel p{font-size:13px;line-height:1.5;color:#d6e2ed}
+#play{background:#e5a900;color:#1b1b1b;border:0;border-radius:12px;padding:13px 30px;font-weight:900;font-size:16px}
+</style>
+</head>
+<body>
+<div id="brand">VEERING<div id="sub">OPEN WORLD • ADVENTURE</div></div>
+<div id="help">Explore • Find the glowing marker</div>
+<div id="mission">MISSION 01<br><b>Explore the valley</b></div>
+<div id="mapbox"><canvas id="map" width="160" height="160"></canvas></div>
+<div id="joy"><div id="stick"></div></div>
+<div id="look">DRAG<br>TO LOOK</div>
+<button class="action" id="axe">🪓 AXE</button>
+<button class="action" id="jump">JUMP</button>
+<div id="tip">Left joystick: move • Right pad: look around</div>
+<div id="start"><div id="panel"><h1>VEERING</h1><p>A small playable 3D open-world prototype. Explore a valley with a town, forest, river, hills, a character, a minimap and a visual axe action.</p><p>Best played in Chrome with internet enabled.</p><button id="play">START EXPLORING</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x91c4e8); scene.fog=new THREE.Fog(0x91c4e8,65,210);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,350);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9efff,0x52613d,2));
+const sun=new THREE.DirectionalLight(0xffe6bd,2.4);sun.position.set(-45,70,35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const material=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const mats={grass:material(0x56894b),road:material(0x343b40),line:material(0xf4d987),water: new THREE.MeshStandardMaterial({color:0x258eb5,roughness:.28,metalness:.1}),trunk:material(0x68452a),leaf:material(0x286b43),stone:material(0x7d8588)};
+function addMesh(geo,mat,x,y,z,parent=scene){const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
+addMesh(new THREE.PlaneGeometry(260,260),mats.grass,0,-.08,0).rotation.x=-Math.PI/2;
+// winding road pieces
+function road(x,z,w,d,rot=0){let o=addMesh(new THREE.PlaneGeometry(w,d),mats.road,x,.01,z);o.rotation.x=-Math.PI/2;o.rotation.z=rot;return o}
+road(0,-38,11,175);road(-25,-63,8,82,.45);road(28,-28,8,70,-.5);
+for(let z=-120;z<40;z+=10){let d=addMesh(new THREE.PlaneGeometry(.22,4),mats.line,0,.025,z);d.rotation.x=-Math.PI/2}
+// river and banks
+const river=addMesh(new THREE.PlaneGeometry(24,210),mats.water,62,-.01,-45);river.rotation.x=-Math.PI/2;river.rotation.z=.14;
+for(let i=0;i<22;i++){let x=62+(Math.random()-.5)*8,z=-145+Math.random()*200;addMesh(new THREE.DodecahedronGeometry(1+Math.random()*1.5),mats.stone,x,.35,z)}
+// hills around map
+for(let i=0;i<28;i++){let a=i/28*Math.PI*2,r=105+Math.random()*25,x=Math.cos(a)*r,z=Math.sin(a)*r-35;let h=16+Math.random()*28;let hill=addMesh(new THREE.ConeGeometry(13+Math.random()*12,h,6),material(i%3?0x557c60:0x6d8768),x,h/2-1,z);hill.rotation.y=Math.random()*2}
+function tree(x,z,s=1){let t=addMesh(new THREE.CylinderGeometry(.2*s,.32*s,2.2*s,7),mats.trunk,x,1.1*s,z);let c=addMesh(new THREE.ConeGeometry(1.55*s,4*s,7),mats.leaf,x,3.2*s,z);return [t,c]}
+for(let i=0;i<135;i++){let x=(Math.random()>.5?1:-1)*(9+Math.random()*68),z=25-Math.random()*175;if(Math.abs(x-62)>15)tree(x,z,.7+Math.random()*.65)}
+// village buildings
+function house(x,z,w=7,h=5,d=7,color=0xc5a77e){let body=addMesh(new THREE.BoxGeometry(w,h,d),material(color),x,h/2,z);let roof=addMesh(new THREE.ConeGeometry(Math.max(w,d)*.78,2.8,4),material(0x784638),x,h+1,z);roof.rotation.y=Math.PI/4;let door=addMesh(new THREE.BoxGeometry(1.1,2.1,.12),material(0x493024),x,h/2-1.45,z+d/2+.07);for(let xx of [-w*.25,w*.25])addMesh(new THREE.BoxGeometry(.9,1,.1),material(0x9ed7e8),x+xx,h/2,z+d/2+.08)}
+[[-18,-15],[-32,-26],[-17,-42],[18,-18],[35,-48],[-36,-62],[12,-73]].forEach((p,i)=>house(p[0],p[1],6+i%3,4.5+i%2,6,[0xc5a77e,0xb4b8ad,0xd1b58a][i%3]));
+// bridge over river
+const bridge=addMesh(new THREE.BoxGeometry(30,.6,5),material(0x92714c),61,.65,-35);bridge.rotation.y=-.14;
+for(let i=0;i<8;i++){let rail=addMesh(new THREE.BoxGeometry(.35,1,5),material(0x6c5137),47+i*4,.95,-35);rail.rotation.y=-.14}
+// distant city skyline
+for(let i=0;i<18;i++){let x=-65+Math.random()*55,z=-155-Math.random()*35,h=12+Math.random()*32;addMesh(new THREE.BoxGeometry(5+Math.random()*5,h,5+Math.random()*5),material(0x718697),x,h/2,z)}
+// glowing objective marker
+const marker=new THREE.Group();scene.add(marker);marker.position.set(-26,0,-92);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.16,8,32),new THREE.MeshBasicMaterial({color:0xffdf43}));ring.rotation.x=Math.PI/2;ring.position.y=.2;marker.add(ring);
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,8,10),new THREE.MeshBasicMaterial({color:0xffdf43,transparent:true,opacity:.25}));beam.position.y=4;marker.add(beam);
+// player character group
+const player=new THREE.Group();scene.add(player);player.position.set(0,0,8);
+const hoodie=material(0x20242c),pants=material(0x303d52),skin=material(0xc58d67),hair=material(0x171719),shoe=material(0xe3e5e8),glass=material(0x111820,.3);
+function part(g,m,x,y,z){return addMesh(g,m,x,y,z,player)}
+part(new THREE.BoxGeometry(.95,1.25,.52),hoodie,0,2.0,0);
+part(new THREE.SphereGeometry(.42,16,12),skin,0,2.93,0);
+part(new THREE.SphereGeometry(.43,16,10,0,Math.PI*2,0,Math.PI*.55),hair,0,3.08,0);
+for(let x of [-.2,.2])part(new THREE.BoxGeometry(.23,.13,.055),glass,x,2.98,.38);
+part(new THREE.BoxGeometry(.52,.75,.48),pants,-.27,1.05,0);part(new THREE.BoxGeometry(.52,.75,.48),pants,.27,1.05,0);
+part(new THREE.BoxGeometry(.3,.18,.52),shoe,-.27,.62,.12);part(new THREE.BoxGeometry(.3,.18,.52),shoe,.27,.62,.12);
+const leftArm=part(new THREE.BoxGeometry(.24,.9,.25),hoodie,-.66,2,0),rightArm=part(new THREE.BoxGeometry(.24,.9,.25),hoodie,.66,2,0);
+// stylized game axe, visual prop only
+const axeGroup=new THREE.Group();player.add(axeGroup);axeGroup.position.set(.9,1.8,.15);axeGroup.rotation.z=-.55;
+const handle= new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,1.5,8),material(0x754622));axeGroup.add(handle);
+const blade=new THREE.Mesh(new THREE.BoxGeometry(.52,.43,.13),material(0xbfcbd2,.35));blade.position.set(.27,.62,0);blade.rotation.z=-.3;axeGroup.add(blade);
+const bladeEdge=new THREE.Mesh(new THREE.BoxGeometry(.13,.42,.14),material(0xe5edf1,.25));bladeEdge.position.set(.51,.62,0);axeGroup.add(bladeEdge);
+// camera
+let yaw=0,pitch=.18,dist=8;const move={x:0,y:0};let lookLast=null,actionTime=0,jumpTime=0;
+function cameraUpdate(){let target=new THREE.Vector3(player.position.x,2.05,player.position.z);camera.position.set(target.x+Math.sin(yaw)*dist,target.y+2.4+pitch*4,target.z+Math.cos(yaw)*dist);camera.lookAt(target)}
+cameraUpdate();
+// joystick input
+const joy=document.getElementById('joy'),stick=document.getElementById('stick');let pointer=null;
+joy.addEventListener('pointerdown',e=>{pointer=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(pointer===e.pointerId)joyMove(e)});
+function joyMove(e){let r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=38;if(len>max){dx=dx/len*max;dy=dy/len*max}stick.style.transform=`translate(${dx}px,${dy}px)`;move.x=dx/max;move.y=dy/max}
+function resetJoy(){pointer=null;move.x=move.y=0;stick.style.transform='translate(0,0)'}
+joy.addEventListener('pointerup',resetJoy);joy.addEventListener('pointercancel',resetJoy);
+// drag look pad
+const look=document.getElementById('look');look.addEventListener('pointerdown',e=>{lookLast={x:e.clientX,y:e.clientY};look.setPointerCapture(e.pointerId)});
+look.addEventListener('pointermove',e=>{if(!lookLast)return;yaw-=(e.clientX-lookLast.x)*.008;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lookLast.y)*.003,-.15,.65);lookLast={x:e.clientX,y:e.clientY}});
+look.addEventListener('pointerup',()=>lookLast=null);look.addEventListener('pointercancel',()=>lookLast=null);
+document.getElementById('axe').onclick=()=>{actionTime=1;document.getElementById('mission').innerHTML='ACTION<br><b>Axe animation</b>'};
+document.getElementById('jump').onclick=()=>{jumpTime=.55};
+document.getElementById('play').onclick=()=>document.getElementById('start').style.display='none';
+// minimap
+const map=document.getElementById('map'),ctx=map.getContext('2d');
+function drawMap(){ctx.clearRect(0,0,160,160);ctx.fillStyle='#477c49';ctx.fillRect(0,0,160,160);ctx.fillStyle='#287fa1';ctx.beginPath();ctx.moveTo(127,0);ctx.lineTo(145,0);ctx.lineTo(113,160);ctx.lineTo(94,160);ctx.fill();ctx.strokeStyle='#444b50';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(80,160);ctx.lineTo(80,0);ctx.moveTo(0,85);ctx.lineTo(160,35);ctx.stroke();ctx.fillStyle='#d2b58b';[[-18,-15],[-32,-26],[-17,-42],[18,-18],[35,-48],[-36,-62],[12,-73]].forEach(p=>{let x=80+p[0]*.65,y=80+(p[1]+35)*.65;ctx.fillRect(x-3,y-3,6,6)});let px=80+player.position.x*.65,py=80+(player.position.z+35)*.65;ctx.fillStyle='#ffe348';ctx.beginPath();ctx.arc(80-26*.65,80+(-92+35)*.65,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#15202b';ctx.lineWidth=2;ctx.stroke()}
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let dir=forward.multiplyScalar(-move.y).add(right.multiplyScalar(move.x));if(dir.length()>.08){dir.normalize();player.position.addScaledVector(dir,dt*7);player.rotation.y=Math.atan2(dir.x,dir.z)}
+if(jumpTime>0){jumpTime-=dt;player.position.y=Math.sin((.55-jumpTime)/.55*Math.PI)*1.2}else player.position.y=0;
+if(actionTime>0){actionTime-=dt;axeGroup.rotation.z=-.55-Math.sin((1-actionTime)*Math.PI)*1.2}else axeGroup.rotation.z=-.55;
+marker.rotation.y+=dt*.8;marker.position.y=.15+Math.sin(clock.elapsedTime*2)*.2;cameraUpdate();drawMap();renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
